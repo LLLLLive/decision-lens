@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<title>DecisionLens 决策分析报告</title>
+<style>
+body { font-family: 'Segoe UI', sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background: #f8fafc; }
+.card { background: white; border-radius: 12px; padding: 20px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.score { font-size: 48px; font-weight: bold; text-align: center; }
+.dim-bar { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.bar-bg { flex: 1; height: 20px; background: #e5e7eb; border-radius: 10px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 10px; transition: width 0.5s; }
+h1 { color: #1e40af; } h2 { color: #3b82f6; }
+.position { display: inline-block; padding: 4px 12px; border-radius: 20px; color: white; font-weight: bold; }
+.conflict { padding: 8px 12px; border-left: 4px solid; margin: 8px 0; background: #f9fafb; }
+</style></head><body>
+<h1>🎯 DecisionLens 决策分析报告</h1>
+<div class='card'><div class='score' style='color:#ef4444'>35/100</div>
+<div style='text-align:center;color:#ef4444;font-size:24px'>暂缓</div>
+<p style='text-align:center'>共识评分 35/100，角色间分歧较大。建议暂缓决策，补充关键信息后重新评估。</p></div>
+<div class='card'><h2>📊 五维评估</h2>
+<div class='dim-bar'><span style='width:100px'>市场时机</span><div class='bar-bg'><div class='bar-fill' style='width:75.0%;background:#22c55e'></div></div><span>75</span></div>
+<div class='dim-bar'><span style='width:100px'>财务可行性</span><div class='bar-bg'><div class='bar-fill' style='width:25.0%;background:#ef4444'></div></div><span>25</span></div>
+<div class='dim-bar'><span style='width:100px'>执行可行性</span><div class='bar-bg'><div class='bar-fill' style='width:70.0%;background:#eab308'></div></div><span>70</span></div>
+<div class='dim-bar'><span style='width:100px'>供应链就绪度</span><div class='bar-bg'><div class='bar-fill' style='width:35.0%;background:#ef4444'></div></div><span>35</span></div>
+<div class='dim-bar'><span style='width:100px'>战略一致性</span><div class='bar-bg'><div class='bar-fill' style='width:80.0%;background:#22c55e'></div></div><span>80</span></div>
+</div>
+<div class='card'><h2>🎭 角色分析</h2>
+<h3>市场角色 <span class='position' style='background:#22c55e'>支持</span> 置信度: 72/100</h3>
+<p>🟢 品牌定位匹配度: +0.60 - 经典传承系列与品牌高端定位高度契合，目标客群25-45岁主力消费人群</p>
+<p>🟢 社媒声量质量: +0.50 - 小红书自然UGC增长180%，非付费种草占比高，声量可持续性强</p>
+<p>🟢 季节节点匹配: +0.70 - 618大促为年中黄金节点，与黄金饰品消费旺季重合</p>
+<p>🟢 价格带穿透力: +0.40 - 800-3000元处于冲动消费到轻奢决策的过渡区间，转化链路短</p>
+<h3>财务角色 <span class='position' style='background:#ef4444'>反对</span> 置信度: 65/100</h3>
+<p>🔴 毛利率评估: -0.50 - 黄金品类毛利率仅8-15%，远低于钻石和翡翠，主推该品类拉低整体毛利结构</p>
+<p>🟡 渠道成本: -0.30 - 天猫618坑位费+投放预算预计占销售额12-18%，压缩利润空间</p>
+<p>🟡 库存周转率: -0.20 - 黄金饰品周转天数30-60天，618集中备货会阶段性拉长至75天以上</p>
+<p>🟡 金价对冲策略: -0.20 - 近期金价波动较大，未锁价部分面临0.5-1.5%的日波动风险</p>
+<h3>运营角色 <span class='position' style='background:#eab308'>中立</span> 置信度: 70/100</h3>
+<p>🟢 活动节奏匹配: +0.40 - 已报名天猫主会场，活动节奏匹配度高，但需要提前2周完成备货和页面上线</p>
+<p>🟡 门店执行可行性: -0.20 - TOP500门店陈列调整需区域经理审批，三级传达至少需要10个工作日</p>
+<p>🟡 会员与私域运营: +0.30 - 经典传承系列适合会员专属推荐，可激活沉默会员复购</p>
+<p>🟡 售后与退换货: +0.10 - 常规款退换率约3%，附带NGTC证书可简化鉴定流程</p>
+<h3>供应链角色 <span class='position' style='background:#eab308'>中立</span> 置信度: 68/100</h3>
+<p>🟡 安全库存: -0.30 - 当前经典传承系列库存仅能支撑预估销量的1.2倍，低于1.5倍安全线</p>
+<p>🟡 生产周期: -0.20 - 常规款生产7-15天，但完整补货周期（含原料采购+质检+入库）需4-6周</p>
+<p>🟡 品控风险: +0.30 - 品控体系完善，该系列为成熟产品线，品控风险低</p>
+<p>🟡 证书与合规管理: +0.20 - 该系列已有NGTC鉴定证书，合规无风险</p>
+</div>
+<p style='text-align:center;color:#9ca3af'>快照ID: snap_20260523_170745_5f13 | 耗时: 0.0s</p>
+</body></html>

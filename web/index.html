@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DecisionLens — 跨角色选品决策 Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+    --bg: #FDFBF7; --bg-card: #FFFFFF; --bg-warm: #F9F5EE; --bg-section: #FAF8F4;
+    --text-primary: #2C1810; --text-secondary: #5C4A3A; --text-muted: #8B7D6B; --text-light: #B5A898;
+    --gold: #C6A962; --gold-light: #E8D9A0; --gold-dark: #A68B3E; --gold-bg: rgba(198,169,98,0.08);
+    --red: #9B2335; --red-bg: rgba(155,35,53,0.06);
+    --green: #2E7D4F; --green-bg: rgba(46,125,79,0.06);
+    --yellow: #B8860B; --yellow-bg: rgba(184,134,11,0.06);
+    --border: rgba(44,24,16,0.08); --border-gold: rgba(198,169,98,0.25);
+    --shadow-sm: 0 1px 3px rgba(44,24,16,0.04), 0 1px 2px rgba(44,24,16,0.03);
+    --shadow-md: 0 4px 12px rgba(44,24,16,0.06), 0 1px 3px rgba(44,24,16,0.04);
+    --radius: 12px; --radius-sm: 8px; --radius-xs: 4px;
+}
+body { background: var(--bg); color: var(--text-primary); font-family: 'Noto Sans SC', -apple-system, 'PingFang SC', sans-serif; line-height: 1.6; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+.container { max-width: 1060px; margin: 0 auto; padding: 24px 24px 0; }
+.header { text-align: center; padding: 36px 0 28px; }
+.header-line { width: 48px; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 0 auto 16px; }
+.header h1 { font-family: 'Noto Serif SC', Georgia, serif; font-size: 36px; font-weight: 600; color: var(--text-primary); letter-spacing: 2px; margin-bottom: 8px; }
+.header h1 span { color: var(--gold); }
+.header p { font-size: 15px; font-weight: 300; color: var(--text-muted); letter-spacing: 0.5px; }
+.header-tag { display: inline-block; padding: 3px 14px; border: 1px solid var(--border-gold); border-radius: 9999px; font-size: 11px; font-weight: 500; color: var(--gold-dark); background: var(--gold-bg); margin-bottom: 14px; letter-spacing: 1px; }
+.input-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin: 0 0 20px; box-shadow: var(--shadow-sm); }
+.input-section label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 10px; }
+.input-section textarea { width: 100%; min-height: 110px; background: var(--bg-warm); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; color: var(--text-primary); font-size: 14px; font-family: inherit; resize: vertical; outline: none; transition: all 0.2s; line-height: 1.7; }
+.input-section textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-bg); }
+.input-section textarea::placeholder { color: var(--text-light); }
+.btn-row { display: flex; gap: 10px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+.btn { padding: 10px 22px; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: linear-gradient(135deg, var(--gold-dark), var(--gold)); color: #fff; box-shadow: 0 2px 8px rgba(198,169,98,0.25); }
+.btn-primary:hover { box-shadow: 0 4px 16px rgba(198,169,98,0.35); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
+.btn-ghost:hover { background: var(--bg-warm); border-color: var(--gold-light); }
+.toggle-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); cursor: pointer; user-select: none; }
+.toggle-label input[type="checkbox"] { appearance: none; width: 34px; height: 18px; background: var(--bg-warm); border: 1px solid var(--border); border-radius: 9px; position: relative; cursor: pointer; transition: all 0.2s; }
+.toggle-label input[type="checkbox"]::before { content: ''; position: absolute; width: 14px; height: 14px; background: var(--text-light); border-radius: 50%; top: 1px; left: 1px; transition: all 0.2s; }
+.toggle-label input[type="checkbox"]:checked { background: var(--gold); border-color: var(--gold); }
+.toggle-label input[type="checkbox"]:checked::before { transform: translateX(16px); background: #fff; }
+.spinner { display: none; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Category Pills */
+.category-pills { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.category-pill { padding: 6px 18px; border: 1px solid var(--border); border-radius: 9999px; font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer; transition: all 0.2s; background: var(--bg-warm); color: var(--text-secondary); }
+.category-pill:hover { border-color: var(--gold-light); background: var(--gold-bg); color: var(--gold-dark); }
+.category-pill.selected { background: linear-gradient(135deg, var(--gold-dark), var(--gold)); color: #fff; border-color: var(--gold); box-shadow: 0 2px 8px rgba(198,169,98,0.25); }
+.demo-pills { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.demo-pill { padding: 6px 12px; border: 1px dashed var(--border-gold); border-radius: 9999px; font-size: 12px; font-weight: 500; font-family: inherit; cursor: pointer; transition: all 0.2s; background: var(--bg-warm); color: var(--gold-dark); }
+.demo-pill:hover { background: var(--gold-bg); border-style: solid; }
+
+#results { margin: 0 0 24px; }
+.loading-state { text-align: center; padding: 48px 20px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.loading-state .spinner { display: inline-block; width: 24px; height: 24px; margin-bottom: 12px; }
+.loading-state p { color: var(--text-muted); font-size: 14px; }
+.consensus-card { background: var(--bg-card); border: 1px solid var(--border-gold); border-radius: var(--radius); padding: 36px; text-align: center; margin-bottom: 16px; box-shadow: var(--shadow-md); position: relative; overflow: hidden; }
+.consensus-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--gold-light), var(--gold), var(--gold-light)); }
+.gauge-wrap { position: relative; width: 150px; height: 150px; margin: 0 auto 16px; }
+.gauge-wrap svg { width: 100%; height: 100%; }
+.gauge-bg { fill: none; stroke: var(--bg-warm); stroke-width: 10; }
+.gauge-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
+.gauge-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gauge-number { font-family: 'Noto Serif SC', Georgia, serif; font-size: 42px; font-weight: 600; line-height: 1; }
+.gauge-total { font-size: 14px; color: var(--text-light); }
+.score-status { display: inline-block; padding: 4px 16px; border-radius: 9999px; font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+.score-desc { font-size: 14px; color: var(--text-muted); max-width: 400px; margin: 0 auto; line-height: 1.7; }
+.section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+.section-head { font-family: 'Noto Serif SC', Georgia, serif; font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+.section-head .line { width: 3px; height: 16px; background: var(--gold); border-radius: 2px; }
+
+/* Role Cards - Summary */
+.role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(228px, 1fr)); gap: 12px; }
+.role-card { background: var(--bg-section); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s; overflow: hidden; }
+.role-card:hover { box-shadow: var(--shadow-md); border-color: var(--gold-light); }
+.role-card.expanded { border-color: var(--gold); box-shadow: var(--shadow-md); }
+.role-summary { padding: 18px; }
+.role-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.role-name { font-size: 14px; font-weight: 500; color: var(--text-primary); display: flex; align-items: center; gap: 6px; }
+.role-icon { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-xs); font-size: 13px; }
+.role-tag { padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 500; }
+.role-conf { font-size: 11px; color: var(--text-light); margin-bottom: 10px; }
+.dim-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.dim-score { font-size: 12px; font-weight: 500; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.dim-track { flex: 1; height: 4px; background: rgba(44,24,16,0.05); border-radius: 2px; overflow: hidden; }
+.dim-bar { height: 100%; border-radius: 2px; transition: width 0.6s ease-out; }
+.dim-label { font-size: 12px; color: var(--text-muted); min-width: 80px; }
+.role-expand-hint { text-align: center; padding: 6px; font-size: 11px; color: var(--text-light); border-top: 1px solid var(--border); background: rgba(198,169,98,0.03); transition: all 0.2s; }
+.role-card:hover .role-expand-hint { color: var(--gold-dark); background: rgba(198,169,98,0.06); }
+.role-expand-hint .arrow { display: inline-block; transition: transform 0.3s; }
+.role-card.expanded .role-expand-hint .arrow { transform: rotate(180deg); }
+
+/* Role Detail Panel */
+.role-detail { display: none; border-top: 1px solid var(--border); background: var(--bg-warm); }
+.role-detail.open { display: block; animation: slideDown 0.3s ease-out; }
+@keyframes slideDown { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 800px; } }
+.detail-inner { padding: 20px; overflow: hidden; }
+.detail-section { margin-bottom: 16px; }
+.detail-section:last-child { margin-bottom: 0; }
+.detail-title { font-size: 12px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+/* Dimension Detail Bars - Fixed Layout */
+.dim-detail-row { padding: 10px 0; border-bottom: 1px solid rgba(44,24,16,0.04); }
+.dim-detail-row:last-child { border-bottom: none; }
+.dim-detail-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.dim-detail-name { font-size: 13px; font-weight: 500; color: var(--text-primary); min-width: 100px; flex-shrink: 0; }
+.dim-detail-bar-wrap { flex: 1; height: 8px; background: rgba(44,24,16,0.06); border-radius: 4px; overflow: hidden; position: relative; }
+.dim-detail-bar { height: 100%; border-radius: 4px; transition: width 0.8s ease-out; }
+.dim-detail-bar.positive { background: linear-gradient(90deg, rgba(46,125,79,0.3), var(--green)); }
+.dim-detail-bar.negative { background: linear-gradient(90deg, var(--red), rgba(155,35,53,0.3)); }
+.dim-detail-bar.neutral-bar { background: linear-gradient(90deg, rgba(184,134,11,0.3), var(--yellow)); }
+.dim-detail-score { font-size: 13px; font-weight: 600; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.dim-detail-body { padding-left: 110px; }
+.dim-detail-desc { font-size: 11px; color: var(--text-light); line-height: 1.5; margin-top: 2px; word-break: break-all; }
+.dim-detail-source { font-size: 10px; color: var(--text-light); margin-top: 3px; opacity: 0.75; }
+
+/* Risk & Insight Cards */
+.insight-card { padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xs); margin-bottom: 6px; font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+.insight-card:last-child { margin-bottom: 0; }
+.insight-icon { margin-right: 6px; }
+
+/* Recommendation */
+.recommendation-box { padding: 12px 14px; background: var(--bg-card); border: 1px solid var(--border-gold); border-radius: var(--radius-sm); font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+.recommendation-box strong { color: var(--text-primary); font-weight: 500; }
+
+/* Radar */
+.radar-wrap { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.radar-svg { width: 250px; height: 250px; flex-shrink: 0; }
+.radar-legend { flex: 1; min-width: 180px; }
+.legend-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.legend-item:last-child { border-bottom: none; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.legend-name { flex: 1; font-size: 13px; color: var(--text-secondary); }
+.legend-roles { font-size: 11px; color: var(--text-light); display: block; margin-top: 1px; }
+.legend-val { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
+
+/* Conflicts */
+.conflict-table { width: 100%; border-collapse: collapse; }
+.conflict-table th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 500; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); background: var(--bg-warm); }
+.conflict-table td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--text-secondary); vertical-align: top; }
+.conflict-table tr:last-child td { border-bottom: none; }
+.sev-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.sev-dot.high { background: var(--red); }
+.sev-dot.medium { background: var(--yellow); }
+.sev-dot.low { background: var(--green); }
+
+/* Plan */
+.plan-item { display: flex; gap: 10px; padding: 12px 14px; background: var(--bg-section); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; transition: all 0.15s; }
+.plan-item:hover { border-color: var(--gold-light); }
+.plan-item:last-child { margin-bottom: 0; }
+.plan-lvl { padding: 2px 8px; border-radius: var(--radius-xs); font-size: 11px; font-weight: 500; white-space: nowrap; height: fit-content; }
+.plan-lvl.p0 { background: var(--red-bg); color: var(--red); }
+.plan-lvl.p1 { background: var(--yellow-bg); color: var(--yellow); }
+.plan-lvl.p2 { background: var(--gold-bg); color: var(--gold-dark); }
+.plan-body { flex: 1; }
+.plan-text { font-size: 13px; color: var(--text-secondary); }
+.plan-reason { font-size: 12px; color: var(--text-light); margin-top: 3px; }
+.need-more { background: var(--bg-card); border: 1px solid var(--border-gold); border-radius: var(--radius); padding: 36px; text-align: center; box-shadow: var(--shadow-sm); }
+.need-more h3 { font-family: 'Noto Serif SC', Georgia, serif; font-size: 16px; font-weight: 600; color: var(--yellow); margin-bottom: 8px; }
+.need-more .fields { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 14px 0; }
+.field-tag { padding: 4px 14px; background: var(--gold-bg); border: 1px solid var(--border-gold); border-radius: 9999px; font-size: 12px; font-weight: 500; color: var(--gold-dark); }
+.error-card { background: var(--bg-card); border: 1px solid rgba(155,35,53,0.2); border-radius: var(--radius); padding: 24px; text-align: center; color: var(--red); font-size: 14px; }
+.footer { text-align: center; padding: 20px 0 16px; font-size: 11px; color: var(--text-light); letter-spacing: 0.5px; border-top: 1px solid var(--border); }
+.footer span { color: var(--gold); }
+@media (max-width: 640px) { .header h1 { font-size: 28px; } .container { padding: 16px; } .role-grid { grid-template-columns: 1fr; } .radar-wrap { flex-direction: column; } .consensus-card { padding: 24px; } .gauge-wrap { width: 120px; height: 120px; } .gauge-number { font-size: 32px; } .dim-detail-body { padding-left: 0; } }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="header-tag">CROSS-ROLE DECISION ANALYSIS</div>
+        <div class="header-line"></div>
+        <h1>Decision<span>Lens</span></h1>
+        <p>跨角色选品决策协作 · 多维分析 · 智能共识</p>
+    </div>
+    <div class="input-section">
+        <label>选品品类</label>
+        <div class="category-pills" id="category-pills">
+            <button class="category-pill selected" data-cat="手链" onclick="selectCategory(this)">手链</button>
+            <button class="category-pill" data-cat="耳环" onclick="selectCategory(this)">耳环</button>
+            <button class="category-pill" data-cat="项链" onclick="selectCategory(this)">项链</button>
+            <button class="category-pill" data-cat="配饰" onclick="selectCategory(this)">配饰</button>
+        </div>
+        <label>输入选品提案</label>
+        <textarea id="proposal" placeholder="例如：建议在618期间主推经典传承系列黄金手镯，理由如下：1.该系列过去3个月线上销量同比增长45% 2.小红书自然UGC笔记增长180% 3.价格带800-3000元..."></textarea>
+        <div class="btn-row">
+            <button class="btn btn-primary" id="btn-analyze" onclick="analyze()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>开始分析</button>
+            <button class="btn btn-ghost" id="btn-load-example" onclick="loadDemoExample(2)">一键示例</button>
+            <label class="toggle-label"><input type="checkbox" id="offline-mode" checked>离线模式</label>
+            <div class="spinner" id="spinner"></div>
+        </div>
+        <div class="demo-pills" id="demo-pills"></div>
+    </div>
+    <div id="results"></div>
+    <div class="footer">DecisionLens v1.0 · <span>港中深黑客松</span> · 协作沟通 Agent · 赛题方向 B</div>
+</div>
+<script>
+const EXAMPLE = "建议在618期间主推经典传承系列黄金手镯，理由如下：1.该系列过去3个月线上销量同比增长45% 2.小红书自然UGC笔记增长180%，非付费种草 3.价格带800-3000元，覆盖主力消费人群 4.当前库存充足，可支撑618预估销量的2倍 5.金价近期稳定，成本可控。目标渠道：线上天猫旗舰店+线下TOP500门店。活动节点：618大促，已报名天猫主会场。";
+
+let selectedCategory = '手链';
+let DEMO_EXAMPLES = [];
+
+async function ensureExamples() {
+    if (DEMO_EXAMPLES.length) return DEMO_EXAMPLES;
+    try {
+        const res = await fetch('/examples.json', {cache: 'no-store'});
+        DEMO_EXAMPLES = await res.json();
+    } catch (e) {
+        DEMO_EXAMPLES = [{id:0, tag:'默认示例', title:'内置示例', category:'手链', input:EXAMPLE}];
+    }
+    const pills = document.getElementById('demo-pills');
+    if (pills && !pills.children.length) {
+        pills.innerHTML = DEMO_EXAMPLES.map(ex => `<button class="demo-pill" data-id="${ex.id}" onclick="loadDemoExample(${ex.id})">${ex.tag}</button>`).join('');
+    }
+    return DEMO_EXAMPLES;
+}
+
+function openExampleMenu() { ensureExamples(); }
+async function loadDemoExample(id) {
+    await ensureExamples();
+    const ex = DEMO_EXAMPLES.find(e => e.id === id);
+    if (!ex) return;
+    if (ex.category) {
+        const pill = document.querySelector(`.category-pill[data-cat="${ex.category}"]`);
+        if (pill) selectCategory(pill);
+    }
+    const el = document.getElementById('proposal');
+    el.value = ex.input;
+    el.focus();
+    analyze();
+}
+
+function selectCategory(el) {
+    document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedCategory = el.dataset.cat;
+}
+
+function loadExample() { const el = document.getElementById('proposal'); el.value = EXAMPLE; el.focus(); }
+async function analyze() {
+    const proposal = document.getElementById('proposal').value.trim();
+    if (!proposal) { alert('请输入选品提案'); return; }
+    const btn = document.getElementById('btn-analyze'), spinner = document.getElementById('spinner'), results = document.getElementById('results');
+    btn.disabled = true; spinner.style.display = 'inline-block';
+    results.innerHTML = '<div class="loading-state"><div class="spinner" style="display:inline-block"></div><p>四个角色正在同步分析…</p></div>';
+    try {
+        const res = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ proposal, category: selectedCategory, offline: document.getElementById('offline-mode')?.checked ?? true }) });
+        const data = await res.json();
+        if (data.status === 'need_more_info') renderNeedMore(data);
+        else if (data.status === 'ok') renderAnalysis(data.analysis);
+        else results.innerHTML = `<div class="error-card">错误：${data.error || '未知错误'}</div>`;
+    } catch (e) { results.innerHTML = `<div class="error-card">请求失败：${e.message}</div>`; }
+    finally { btn.disabled = false; spinner.style.display = 'none'; }
+}
+function renderNeedMore(data) {
+    const names = { product_info:'商品信息', decision_reason:'决策理由', data_support:'数据支撑', business_assumption:'业务假设', timeline:'时间节点' };
+    const tags = data.missing_fields.map(f => `<span class="field-tag">${names[f]||f}</span>`).join('');
+    document.getElementById('results').innerHTML = `<div class="need-more"><h3>提案信息不足（完整性 ${data.completeness_score}/100）</h3><p style="color:var(--text-muted);font-size:14px">${data.warning}</p><div class="fields">${tags}</div><p style="margin-top:16px;color:var(--text-light);font-size:12px">补充以上信息后重新提交</p></div>`;
+}
+
+const POS_CLR = { '支持':'#2E7D4F', '中立':'#B8860B', '反对':'#9B2335', '信息不足':'#8B7D6B' };
+const POS_BG  = { '支持':'rgba(46,125,79,0.08)', '中立':'rgba(184,134,11,0.08)', '反对':'rgba(155,35,53,0.08)', '信息不足':'rgba(139,125,107,0.08)' };
+const POS_CLS = { '支持':'support', '中立':'neutral', '反对':'oppose', '信息不足':'insufficient' };
+const ROLE_ICONS = { '市场':'◈', '财务':'◇', '运营':'○', '供应链':'□' };
+
+// Dimension descriptions for each role
+const DIM_DESC = {
+    '品牌定位匹配度': '产品与品牌核心价值主张的契合程度',
+    '社媒声量质量': '小红书/抖音等平台的自然UGC种草质量与传播深度',
+    '季节节点匹配': '与618/双11/春节等营销节点的契合度',
+    '价格带穿透力': '目标价格区间在消费人群中的覆盖与转化能力',
+    '客群复购LTV': '目标客群的生命周期价值与复购潜力',
+    '毛利率评估': '产品毛利率水平及对整体利润结构的影响',
+    '渠道成本': '线上线下各渠道的运营与推广成本',
+    '库存周转率': '库存从入库到售出的周转效率',
+    '金价对冲策略': '黄金价格波动风险的对冲与成本管控能力',
+    '促销成本ROI': '促销投入产出比，包括折扣、赠品、流量采买',
+    '活动节奏匹配': '与运营日历中各活动节点的协调程度',
+    '门店执行可行性': '线下门店在人员、陈列、培训等方面的落地能力',
+    '会员私域运营': '会员体系与私域流量的激活与转化能力',
+    '售后退换货': '退换货流程的完善度与客户满意度保障',
+    '安全库存': '当前库存水位能否支撑预估销量的安全边际',
+    '生产周期': '从下单到出厂的生产交付周期与可控性',
+    '原材料供应': '黄金等原材料的供应稳定性与价格波动',
+    '证书合规管理': '产品质检证书、贵金属标识等合规要求的满足度',
+    '物流安保成本': '高价值商品在仓储物流环节的安保与保险成本'
+};
+
+// Role-specific recommendations
+const ROLE_RECS = {
+    '市场': '建议在小红书和抖音加大种草力度，同时关注竞品六福同期动作，提前准备差异化话术。线上种草到线下转化的链路需要设计更短的闭环路径。',
+    '财务': '建议重新测算毛利率结构，评估金价波动对成本的影响。如毛利率低于15%，需考虑调整促销力度或选择更高毛利的款式组合。建议设定金价对冲止损线。',
+    '运营': '建议提前2周完成导购培训，确保门店陈列和话术到位。会员私域可做预热推送，利用618节点激活沉睡会员。退换货预案需提前制定。',
+    '供应链': '建议提前锁定安全库存，确认生产排期。高价值商品的物流安保方案需提前部署，证书合规文件提前准备齐全。加急生产需评估交期风险。'
+};
+
+function toggleRoleDetail(cardEl) {
+    const detail = cardEl.querySelector('.role-detail');
+    const isOpen = detail.classList.contains('open');
+    // Close all others
+    document.querySelectorAll('.role-detail.open').forEach(d => { d.classList.remove('open'); d.closest('.role-card').classList.remove('expanded'); });
+    if (!isOpen) { detail.classList.add('open'); cardEl.classList.add('expanded'); }
+}
+
+function renderAnalysis(a) {
+    let h = '';
+    const c = a.consensus;
+    const clr = c.total_score >= 75 ? '#2E7D4F' : c.total_score >= 50 ? '#B8860B' : '#9B2335';
+    const bg  = c.total_score >= 75 ? 'rgba(46,125,79,0.08)' : c.total_score >= 50 ? 'rgba(184,134,11,0.08)' : 'rgba(155,35,53,0.08)';
+    const C = 2 * Math.PI * 60;
+    const off = C - (c.total_score / 100) * C;
+
+    h += `<div class="consensus-card">
+        <div class="gauge-wrap"><svg viewBox="0 0 140 140"><circle class="gauge-bg" cx="70" cy="70" r="60"/><circle class="gauge-fill" cx="70" cy="70" r="60" stroke="${clr}" stroke-dasharray="${C}" stroke-dashoffset="${off}" style="transform:rotate(-90deg);transform-origin:center"/></svg><div class="gauge-center"><span class="gauge-number" style="color:${clr}">${c.total_score}</span><span class="gauge-total">/ 100</span></div></div>
+        <div class="score-status" style="background:${bg};color:${clr}">${c.recommendation}</div>
+        <div class="score-desc">${c.recommendation_text}</div>
+    </div>`;
+
+    // Roles with expandable details
+    h += `<div class="section-card"><div class="section-head"><span class="line"></span>角色分析</div><div class="role-grid">`;
+    for (let idx = 0; idx < a.role_analyses.length; idx++) {
+        const ra = a.role_analyses[idx];
+        const p = ra.position;
+        const cls = POS_CLS[p]||'neutral';
+        const clr2 = POS_CLR[p]||'#B8860B';
+        const icon = ROLE_ICONS[ra.role_name]||'•';
+        const deg = ra.is_degraded ? ' <span style="color:var(--yellow);font-size:10px">[降级]</span>' : '';
+
+        // Summary dims
+        let summaryDims = '';
+        for (const d of ra.dimensions) {
+            const w = Math.abs(d.score)*100;
+            const c3 = d.score>0?'#2E7D4F':d.score<0?'#9B2335':'#B8860B';
+            summaryDims += `<div class="dim-row"><span class="dim-score" style="color:${c3}">${d.score>0?'+':''}${d.score.toFixed(2)}</span><div class="dim-track"><div class="dim-bar" style="width:${w}%;background:${c3}"></div></div><span class="dim-label">${d.dimension}</span></div>`;
+        }
+
+        // Detail dims with descriptions and data sources
+        let detailDims = '';
+        for (const d of ra.dimensions) {
+            const w = Math.abs(d.score)*100;
+            const barClass = d.score > 0.1 ? 'positive' : d.score < -0.1 ? 'negative' : 'neutral-bar';
+            const c3 = d.score>0?'#2E7D4F':d.score<0?'#9B2335':'#B8860B';
+            const desc = DIM_DESC[d.dimension] || '';
+            const ds = d.data_source || '';
+            detailDims += `<div class="dim-detail-row">
+                <div class="dim-detail-header">
+                    <span class="dim-detail-name">${d.dimension}</span>
+                    <div class="dim-detail-bar-wrap"><div class="dim-detail-bar ${barClass}" style="width:${w}%"></div></div>
+                    <span class="dim-detail-score" style="color:${c3}">${d.score>0?'+':''}${d.score.toFixed(2)}</span>
+                </div>
+                <div class="dim-detail-body">
+                    ${desc ? `<div class="dim-detail-desc">${desc}</div>` : ''}
+                    ${ds ? `<div class="dim-detail-source">📎 ${ds}</div>` : ''}
+                </div>
+            </div>`;
+        }
+
+        // Risks
+        let riskCards = '';
+        for (const r of ra.risks) {
+            riskCards += `<div class="insight-card"><span class="insight-icon">⚠</span>${r}</div>`;
+        }
+
+        // Recommendation
+        const safe = v => (v ?? '').toString().trim();
+        const builtinRec = ROLE_RECS[ra.role_name] || '';
+        const rawSpecific = safe(ra.one_line_suggestion);
+        const specificRec = (!rawSpecific || rawSpecific === '模拟数据') ? '' : rawSpecific;
+        const primaryRec = safe(specificRec) || safe(builtinRec) || '暂无具体建议';
+        const extraRecParts = [];
+        if (ra.opportunities && ra.opportunities.length) {
+            const topOpp = ra.opportunities.slice(0, 3).join('；');
+            extraRecParts.push(`关键机会：${topOpp}`);
+        }
+        if (!specificRec && builtinRec) {
+            extraRecParts.push(`角色默认建议：${builtinRec}`);
+        }
+        const recBox = `<div class="recommendation-box"><strong>💡 行动建议：</strong>${primaryRec}${extraRecParts.length ? `<div style="margin-top:8px;font-size:12px;color:var(--text-muted);line-height:1.6">${extraRecParts.join('<br/>')}</div>` : ''}</div>`;
+
+        h += `<div class="role-card" onclick="toggleRoleDetail(this)">
+            <div class="role-summary">
+                <div class="role-top"><span class="role-name"><span class="role-icon" style="background:${POS_BG[p]};color:${clr2}">${icon}</span> ${ra.role_name}${deg}</span><span class="role-tag" style="background:${POS_BG[p]};color:${clr2}">${p}</span></div>
+                <div class="role-conf">置信度 ${ra.confidence}/100</div>
+                ${summaryDims}
+            </div>
+            <div class="role-detail">
+                <div class="detail-inner">
+                    <div class="detail-section">
+                        <div class="detail-title">维度详细分析</div>
+                        ${detailDims}
+                    </div>
+                    ${riskCards ? `<div class="detail-section"><div class="detail-title">风险提示</div>${riskCards}</div>` : ''}
+                    <div class="detail-section">
+                        <div class="detail-title">行动建议</div>
+                        ${recBox}
+                    </div>
+                </div>
+            </div>
+            <div class="role-expand-hint"><span class="arrow">▾</span> 点击查看详情</div>
+        </div>`;
+    }
+    h += '</div></div>';
+
+    // Radar
+    const rd = c.dimension_scores;
+    if (rd.length) {
+        const n = rd.length, cx=125, cy=125, R=95;
+        let svg = '';
+        for (const lv of [0.2,0.4,0.6,0.8,1]) { let pts = ''; for (let i=0;i<n;i++) { const a2=Math.PI*2*i/n-Math.PI/2; pts+=`${cx+R*lv*Math.cos(a2)},${cy+R*lv*Math.sin(a2)} `; } svg += `<polygon points="${pts}" fill="none" stroke="rgba(44,24,16,0.06)" stroke-width="1"/>`; }
+        for (let i=0;i<n;i++) { const a2=Math.PI*2*i/n-Math.PI/2; svg+=`<line x1="${cx}" y1="${cy}" x2="${cx+R*Math.cos(a2)}" y2="${cy+R*Math.sin(a2)}" stroke="rgba(44,24,16,0.06)"/>`; }
+        let dp='', dots='';
+        for (let i=0;i<n;i++) { const a2=Math.PI*2*i/n-Math.PI/2, v=rd[i].score/100, x=cx+R*v*Math.cos(a2), y=cy+R*v*Math.sin(a2); dp+=`${x},${y} `; dots+=`<circle cx="${x}" cy="${y}" r="3" fill="#C6A962" stroke="#fff" stroke-width="2"/>`; }
+        svg += `<polygon points="${dp}" fill="rgba(198,169,98,0.12)" stroke="#C6A962" stroke-width="1.5"/>`+dots;
+        for (let i=0;i<n;i++) { const a2=Math.PI*2*i/n-Math.PI/2, x=cx+(R+16)*Math.cos(a2), y=cy+(R+16)*Math.sin(a2), anc=x<cx-10?'end':x>cx+10?'start':'middle'; svg+=`<text x="${x}" y="${y}" fill="#8B7D6B" font-size="11" font-family="Noto Sans SC,sans-serif" text-anchor="${anc}" dominant-baseline="middle">${rd[i].dimension}</text>`; }
+        let leg = '';
+        for (const d of rd) { const bc = d.score>=75?'#2E7D4F':d.score>=50?'#B8860B':'#9B2335'; leg += `<div class="legend-item"><div class="legend-dot" style="background:${bc}"></div><span class="legend-name">${d.dimension}<span class="legend-roles">${d.contributing_roles.join(', ')}</span></span><span class="legend-val" style="color:${bc}">${d.score.toFixed(0)}</span></div>`; }
+        h += `<div class="section-card"><div class="section-head"><span class="line"></span>共识维度评分</div><div class="radar-wrap"><div class="radar-svg"><svg viewBox="0 0 250 250">${svg}</svg></div><div class="radar-legend">${leg}</div></div></div>`;
+    }
+
+    // Conflicts
+    if (a.conflict_matrix.conflicts?.length) {
+        h += `<div class="section-card"><div class="section-head"><span class="line"></span>冲突矩阵</div><table class="conflict-table"><thead><tr><th>维度</th><th>对立</th><th>类型</th><th>方差</th><th>建议</th></tr></thead><tbody>`;
+        for (const c2 of a.conflict_matrix.conflicts) { const sv = c2.severity==='高'?'high':c2.severity==='中'?'medium':'low'; h += `<tr><td><span class="sev-dot ${sv}"></span>${c2.dimension}</td><td>${c2.side_a.role_name} vs ${c2.side_b.role_name}</td><td style="color:var(--text-light)">${c2.conflict_type}</td><td style="font-weight:500">${c2.variance.toFixed(2)}</td><td style="color:var(--text-light);font-size:12px">${c2.resolution_hint}</td></tr>`; }
+        h += '</tbody></table></div>';
+    }
+
+    // Plan
+    if (a.discussion_plan.priority_sequence?.length) {
+        h += `<div class="section-card"><div class="section-head"><span class="line"></span>建议讨论顺序</div>`;
+        for (const it of a.discussion_plan.priority_sequence) { const lc = it.level==='P0'?'p0':it.level==='P1'?'p1':'p2'; h += `<div class="plan-item"><span class="plan-lvl ${lc}">${it.level}</span><div class="plan-body"><div class="plan-text">${it.suggestion}</div><div class="plan-reason">${it.reason}</div></div></div>`; }
+        h += '</div>';
+    }
+    h += `<div style="text-align:center;color:var(--text-light);font-size:10px;padding:8px;letter-spacing:0.5px">${a.snapshot_id} · ${a.execution_time_seconds.toFixed(1)}s</div>`;
+    document.getElementById('results').innerHTML = h;
+}
+document.getElementById('proposal').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) analyze(); });
+</script>
+</body>
+</html>

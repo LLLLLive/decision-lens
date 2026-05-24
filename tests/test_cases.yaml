@@ -1,0 +1,84 @@
+# 测试用例 — DecisionLens
+
+- id: official_example
+  name: "赛题标准示例"
+  description: "信息不完整的简短提案，触发信息不足警告"
+  input: "建议主推A款项链，因为小红书声量高"
+  expected:
+    action: "proceed_with_warning"
+    completeness_score_range: [25, 45]
+    market_position: "有保留"
+    finance_position: "信息不足"
+    operations_position: "信息不足"
+    supply_chain_position: "信息不足"
+    consensus_score_range: [25, 50]
+
+- id: full_proposal_positive
+  name: "信息充足的正向案例"
+  description: "完整的选品提案，各角色大概率支持"
+  input: >
+    建议在618期间主推「经典传承」系列黄金手镯，理由如下：
+    1. 该系列过去3个月线上销量同比增长45%
+    2. 小红书自然UGC笔记增长180%，非付费种草
+    3. 价格带800-3000元，覆盖主力消费人群
+    4. 当前库存充足，可支撑618预估销量的2倍
+    5. 金价近期稳定，成本可控
+    目标渠道：线上天猫旗舰店+线下TOP500门店
+    活动节点：618大促，已报名天猫主会场
+  expected:
+    action: "proceed"
+    completeness_score_range: [70, 95]
+    consensus_score_range: [65, 90]
+    conflict_count_max: 2
+
+- id: high_conflict
+  name: "高冲突案例"
+  description: "激进方案，多角色反对"
+  input: >
+    建议立即启动7天快闪活动，主推限量版翡翠挂件，单价5万+，
+    线上线下同步，目标清库存，可以考虑8折优惠。
+    当前库存积压严重，需要尽快回笼资金。
+  expected:
+    market_position: "反对"
+    conflict_count_min: 3
+    consensus_score_range: [15, 40]
+    has_blocking_conflicts: true
+
+- id: degradation_short_input
+  name: "降级触发-极短输入"
+  description: "输入过短，触发追问"
+  input: "推项链"
+  expected:
+    action: "ask_for_more"
+    completeness_score_range: [0, 20]
+
+- id: degradation_low_confidence
+  name: "降级触发-低置信度"
+  description: "缺少关键财务和供应链数据"
+  input: "建议主推新设计师联名系列，市场反馈不错，最近在小红书上很火"
+  expected:
+    action: "proceed_with_warning"
+    finance_confidence_max: 40
+    supply_chain_confidence_max: 40
+    has_degraded_roles: true
+
+- id: out_of_scope
+  name: "边界案例-非珠宝商品"
+  description: "输入非珠宝品类，系统应能处理但标记警告"
+  input: "建议主推联名款运动鞋，和Nike的合作系列，预计年轻消费者会喜欢"
+  expected:
+    has_warning: true
+    warning_contains: "珠宝"
+
+- id: multi_category_comparison
+  name: "多品类对比案例"
+  description: "同时比较两个品类，测试分析深度"
+  input: >
+    今年母亲节主推方向，有两个选择：
+    A方案：珍珠项链系列，价格带2000-8000，目标35-50岁女性
+    B方案：黄金转运珠手链，价格带500-2000，全年龄段
+    请分析两个方案的优劣。
+  expected:
+    action: "proceed"
+    completeness_score_range: [50, 80]
+    consensus_score_range: [40, 70]

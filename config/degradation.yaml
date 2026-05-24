@@ -1,0 +1,28 @@
+# 降级阈值配置
+input_guard:
+  min_chars: 10
+  warning_chars: 30
+  completeness_threshold: 40
+
+call_protection:
+  single_role_timeout: 15
+  global_timeout: 45
+  max_retries: 1
+
+output_validation:
+  min_analysis_length: 20
+  max_analysis_length: 500
+  confidence_range: [0, 100]
+  boundary_violation_penalty: 10
+
+consensus_thresholds:
+  high_conflict_variance: 1.0
+  medium_conflict_variance: 0.5
+  recommend_proceed: 75
+  recommend_cautious: 50
+  recommend_defer: 0
+
+cache:
+  enabled: true
+  max_age_hours: 24
+  fallback_on_api_failure: true
